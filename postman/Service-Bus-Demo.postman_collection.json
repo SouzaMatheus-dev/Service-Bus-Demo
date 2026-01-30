@@ -1,0 +1,130 @@
+{
+  "info": {
+    "name": "Service Bus Demo",
+    "description": "Api.Publisher e Simulator — Command (billing-queue) e Event (orders-topic → audit-queue).\n\n- **API Azure**: baseUrl = http://localhost:5000\n- **Simulator**: baseUrl = http://localhost:5050",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "correlationId",
+      "value": "my-corr-123",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Commands",
+      "item": [
+        {
+          "name": "POST Command Billing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{correlationId}}",
+                "type": "text",
+                "description": "Opcional; se omitido, a API gera um."
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"ord-001\",\n  \"amount\": 99.90,\n  \"customerId\": \"cust-1\",\n  \"description\": \"Assinatura mensal\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/commands/billing",
+              "host": ["{{baseUrl}}"],
+              "path": ["commands", "billing"]
+            },
+            "description": "Envia um **Command** para a fila `billing-queue`. Resposta **202 Accepted** com `correlationId` e `messageId`. Worker.Billing processa (idempotência; se `amount < 0`, simula falha → retry/DLQ)."
+          }
+        },
+        {
+          "name": "POST Command Billing (amount negativo - DLQ)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{correlationId}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"ord-dlq\",\n  \"amount\": -10.00,\n  \"customerId\": \"cust-1\",\n  \"description\": \"Simula falha para retry/DLQ\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/commands/billing",
+              "host": ["{{baseUrl}}"],
+              "path": ["commands", "billing"]
+            },
+            "description": "Simula falha: Worker.Billing rejeita `amount < 0`, lança exceção → retry e depois Dead-Letter Queue (DLQ)."
+          }
+        }
+      ],
+      "description": "Endpoints que enviam **Commands** para a fila `billing-queue`."
+    },
+    {
+      "name": "Events",
+      "item": [
+        {
+          "name": "POST Event Order Paid",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{correlationId}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"ord-002\",\n  \"amount\": 150.00,\n  \"customerId\": \"cust-2\",\n  \"paidAtUtc\": \"2025-01-29T12:00:00Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/order-paid?subject=order-paid&priority=high",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "order-paid"],
+              "query": [
+                {
+                  "key": "subject",
+                  "value": "order-paid",
+                  "description": "Subject da mensagem no topic"
+                },
+                {
+                  "key": "priority",
+                  "value": "high",
+                  "description": "Opcional; vai em ApplicationProperties"
+                }
+              ]
+            },
+            "description": "Publica um **Event** no topic `orders-topic` (Subject, Priority, CorrelationId). No Azure: topic → `audit-subscription` (Auto-Forward) → `audit-queue` → Worker.Audit. Resposta **202 Accepted**."
+          }
+        }
+      ],
+      "description": "Endpoints que publicam **Events** no topic `orders-topic` (no simulador, encaminha direto para audit-queue em memória)."
+    }
+  ]
+}

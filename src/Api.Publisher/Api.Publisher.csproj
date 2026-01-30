@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Api.Publisher</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ServiceBusDemo.Contracts\ServiceBusDemo.Contracts.csproj" />
+    <ProjectReference Include="..\ServiceBusDemo.Messaging\ServiceBusDemo.Messaging.csproj" />
+  </ItemGroup>
+
+</Project>

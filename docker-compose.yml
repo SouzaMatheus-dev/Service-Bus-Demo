@@ -1,0 +1,40 @@
+# Serviços conectam ao Azure Service Bus real (não há emulador local).
+# Defina ServiceBus__ConnectionString (ou use appsettings / User Secrets).
+# Crie as entidades no namespace: billing-queue, orders-topic, audit-subscription, audit-queue (forward).
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: api
+    ports:
+      - "5000:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ServiceBus__ConnectionString=${ServiceBus__ConnectionString}
+    restart: unless-stopped
+
+  worker-billing:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: billing
+    environment:
+      - ServiceBus__ConnectionString=${ServiceBus__ConnectionString}
+      - Processor__MaxConcurrentCalls=4
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  worker-audit:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: audit
+    environment:
+      - ServiceBus__ConnectionString=${ServiceBus__ConnectionString}
+      - Processor__MaxConcurrentCalls=4
+    depends_on:
+      - api
+    restart: unless-stopped

@@ -1,0 +1,21 @@
+# Build
+**/bin/
+**/obj/
+**/out/
+
+# IDE
+.idea/
+**/.vs/
+*.user
+*.suo
+
+# Secrets
+appsettings.*.local.json
+*.userprefs
+
+# Docker
+.docker/
+
+# OS
+Thumbs.db
+.DS_Store
